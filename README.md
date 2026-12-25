@@ -2,7 +2,7 @@
 
 Watch the video you came for without the rest of YouTube pulling you away. This is a free script for Safari on iPad that hides distractions and makes the player easier to use.
 
-![The Study Mode panel in light and dark themes](panel.png)
+![The Study Mode panel in light and dark themes](banner.png)
 
 **[Get the script](youtube-study-mode.user.js)** · [Install](#install) · [Features](#features) · [Problems](#if-something-goes-wrong)
 
