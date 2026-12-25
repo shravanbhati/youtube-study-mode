@@ -1,11 +1,50 @@
 # YouTube Study Mode
 
-A userscript for Safari on iPad that hides YouTube distractions, adds hold for 2x speed and auto-hides full screen controls.
+Watch the video you came for without the rest of YouTube pulling you away. This is a free script for Safari on iPad that hides distractions and makes the player easier to use.
+
+![The Study Mode panel in light and dark themes](panel.png)
+
+**[Get the script](youtube-study-mode.user.js)** · [Install](#install) · [Features](#features) · [Problems](#if-something-goes-wrong)
+
+## Features
+
+- Hides the home feed, recommendations, Shorts, comments, live chat, end screens and more
+- Press and hold a video to play it at 2x, with the controls out of the way
+- Hides the full screen controls after 4 seconds without a touch
+- Turns off autoplay
+- Light and dark themes, with a switch for each option
 
 ## Install
 
-1. Install the Userscripts app from the App Store and choose a folder for it.
-2. In Settings, turn on the Userscripts extension for Safari and allow youtube.com.
-3. Save `youtube-study-mode.user.js` to that folder and reload YouTube.
+You need an iPad with Safari and the free Userscripts app.
 
-Tap the chick button on YouTube to change the switches.
+1. Install **[Userscripts from the App Store](https://apps.apple.com/us/app/userscripts/id1463298887)** ([source code](https://github.com/quoid/userscripts)).
+2. Open the app and choose a folder for your scripts.
+3. On your iPad, open **Settings > Apps > Safari > Extensions > Userscripts**. Turn it on and allow **youtube.com**.
+4. Open **[youtube-study-mode.user.js](youtube-study-mode.user.js)**, download it, and save it to the folder from step 2.
+5. Open **[YouTube](https://www.youtube.com)** in Safari and reload the page.
+
+## Use
+
+Tap the chick button at the bottom right of YouTube. Open a section and switch on what you want to apply. The moon changes the theme. The **Study Mode** switch at the top turns everything off at once.
+
+| Section | What it controls |
+| --- | --- |
+| Feeds | Home, Shorts, mixes, Explore, subscriptions, search extras |
+| Watch page | Recommendations, comments, live chat, end screens, sidebar, playlist |
+| Video details | Title area, buttons, channel, description, merch |
+| Player and header | Auto-hide, 2x hold, Safari player, autoplay, annotations, top bar, bell |
+
+## Update
+
+Download the newest file and save it over the old one. The panel shows the version number.
+
+## If something goes wrong
+
+- **No chick button:** check that Userscripts is on and allowed for youtube.com, then reload.
+- **A switch does nothing:** YouTube changes its pages often, so some rules can stop working.
+- **The X and picture-in-picture buttons stay in full screen:** they belong to Safari and the script cannot remove them.
+
+## Good to know
+
+The script is built for iPad. Computers and other browsers have not been tested. It cannot judge whether a video you search for is suitable.
