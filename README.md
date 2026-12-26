@@ -26,14 +26,14 @@ You need an iPad with Safari and the free Userscripts app.
 
 ## Use
 
-Tap the chick button on YouTube. Drag it to move it, or choose **Hide this button** at the end of the menu and tap the small edge tab to bring it back. Open a section and switch on what you want to apply. The moon changes the theme. There are two main switches that work on their own: **Study Mode** hides distractions (Feeds, Watch page, Video details), and **Player tools** controls the player and header features, such as hold for 2x.
+Tap the chick button on YouTube. Drag it to move it. The eye button hides it, and a small edge tab brings it back. The moon changes the theme.
 
-| Section | What it controls |
+The menu has two tabs that work on their own.
+
+| Tab | What it controls |
 | --- | --- |
-| Feeds | Home, Shorts, mixes, Explore, subscriptions, search extras |
-| Watch page | Recommendations, comments, live chat, end screens, sidebar, playlist |
-| Video details | Title area, buttons, channel, description, merch |
-| Player and header | Auto-hide, 2x hold, Safari player, autoplay, annotations, top bar, bell |
+| Block | Feeds, watch page and video details that you want hidden |
+| Player | Auto-hide, 2x hold, Safari player, autoplay, annotations, top bar, bell |
 
 ## Update
 

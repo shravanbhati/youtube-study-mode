@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        YouTube Study Mode
 // @description Control panel to hide recommendations, Shorts, comments and more
-// @version     6.2
+// @version     7.0
 // @match       *://www.youtube.com/*
 // @match       *://m.youtube.com/*
 // @run-at      document-start
@@ -148,6 +148,7 @@
   // Line icons, drawn on a 24 x 24 grid
   const ICONS = {
     book: 'M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14',
+    eyeoff: 'M3 3l18 18M10.6 6.2A9 9 0 0112 6c6 0 9.5 6 9.5 6a17 17 0 01-2.7 3.300M6.500 7.500C4 9.300 2.500 12 2.500 12s3.500 6 9.500 6a9 9 0 003.500-.7',
     moon: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z',
     chevron: 'M6 9l6 6 6-6',
     home: 'M4 11l8-7 8 7M6 10v10h12V10',
@@ -199,13 +200,13 @@
     channel: 'Channel',
     description: 'Description',
     merch: 'Merch and offers',
-    native: 'Safari full screen player',
+    native: 'Safari player',
     idle: 'Auto-hide controls',
     hold: 'Hold for 2x speed',
-    autoplay: 'Autoplay',
-    annotations: 'Annotations',
-    header: 'Top bar',
-    bell: 'Notification bell'
+    autoplay: 'Stop autoplay',
+    annotations: 'Hide annotations',
+    header: 'Hide top bar',
+    bell: 'Hide notification bell'
   };
 
   const GROUPS = [
@@ -264,72 +265,61 @@
   const shadow = host.attachShadow({ mode: 'open' });
   const look = el('style');
   look.textContent = `
-    .root { position: fixed; right: 16px; bottom: 80px; z-index: 2147483647;
-      font: 15px -apple-system, sans-serif; text-align: right;
-      --bg: #fff; --text: #111; --soft: #666; --line: #e8e8e8; --off: #c4c4c4; }
-    .root.dark { --bg: #1c1c1e; --text: #f2f2f2; --soft: #9a9a9f;
-      --line: #333336; --off: #55555a; }
-    button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+    .root { position: fixed; z-index: 2147483647; display: flex; flex-direction: column;
+      align-items: flex-end; text-align: left;
+      font: 15px -apple-system, BlinkMacSystemFont, sans-serif;
+      --glass: rgba(242,242,247,.72); --card: rgba(255,255,255,.66); --text: #111;
+      --soft: rgba(60,60,67,.62); --line: rgba(60,60,67,.12);
+      --off: rgba(120,120,128,.3); --rim: rgba(255,255,255,.65); --pick: #fff; }
+    .root.dark { --glass: rgba(28,28,30,.68); --card: rgba(255,255,255,.08); --text: #f5f5f7;
+      --soft: rgba(235,235,245,.58); --line: rgba(255,255,255,.1);
+      --off: rgba(120,120,128,.46); --rim: rgba(255,255,255,.14); --pick: rgba(255,255,255,.18); }
+    .root.left { align-items: flex-start; }
+    .root.below { flex-direction: column-reverse; }
+    button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
     svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .panel { display: none; width: 290px; max-height: 65vh; overflow-y: auto;
-      margin-bottom: 10px; text-align: left; background: var(--bg); color: var(--text);
-      border: 1px solid var(--line); border-radius: 16px;
-      box-shadow: 0 8px 28px rgba(0,0,0,.35); }
+      stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    svg.chick { fill: initial; stroke: none; width: 30px; height: 30px; }
+    .panel, .float, .tab { background: var(--glass); color: var(--text); border: 1px solid var(--rim);
+      -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
+    .panel { display: none; box-sizing: border-box; width: 310px; max-width: calc(100vw - 32px);
+      overflow-y: auto; overscroll-behavior: contain; margin-bottom: 10px; padding: 14px;
+      border-radius: 26px; box-shadow: 0 18px 50px rgba(0,0,0,.3), inset 0 1px 0 var(--rim); }
     .open .panel { display: block; }
-    .top { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-    .top .row { flex: 1; font-weight: 600; }
-    .theme { padding: 12px 14px; }
-    .second { border-top: 6px solid var(--line); }
-    .hint { padding: 8px 14px; font-size: 12px; color: var(--soft); }
+    .root.below .panel { margin: 10px 0 0; }
+    .head { display: flex; align-items: center; gap: 10px; padding: 0 2px 12px; }
+    .head b { flex: 1; font-size: 17px; }
+    .round { width: 32px; height: 32px; border-radius: 16px; background: var(--card);
+      display: flex; align-items: center; justify-content: center; }
+    .round svg { width: 17px; height: 17px; }
+    .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--line); }
+    .tabs button { flex: 1; padding: 7px 0; border-radius: 9px; font-size: 14px; font-weight: 600; }
+    .tabs button[aria-selected="true"] { background: var(--pick); box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+    .card { margin-top: 10px; border-radius: 16px; background: var(--card); overflow: hidden; }
+    .card > * + *, .items > * { border-top: 1px solid var(--line); }
     .row, .group { display: flex; align-items: center; gap: 12px; width: 100%;
-      padding: 10px 14px; text-align: left; }
-    .row span { flex: 1; }
-    .group { font-weight: 600; padding: 13px 14px;
-      border-top: 1px solid var(--line); justify-content: space-between; }
+      box-sizing: border-box; min-height: 46px; padding: 8px 12px; text-align: left; }
+    .row span, .group span { flex: 1; }
+    .main { font-weight: 600; }
+    .main small { display: block; font-weight: 400; font-size: 12px; color: var(--soft); }
+    .group { font-weight: 500; }
+    .group em { font-style: normal; font-size: 13px; color: var(--soft); }
+    .group svg { width: 16px; height: 16px; color: var(--soft); transition: transform .2s; }
     .items { display: none; }
     .expanded .items { display: block; }
     .expanded .group svg { transform: rotate(180deg); }
-    .row i { position: relative; flex: none; width: 38px; height: 22px;
-      border-radius: 11px; background: var(--off); }
-    .row i::after { content: ''; position: absolute; top: 2px; left: 2px;
-      width: 18px; height: 18px; border-radius: 9px; background: #fff; }
-    .row[aria-checked="true"] i { background: #3b82f6; }
-    .row[aria-checked="true"] i::after { left: 18px; }
-    .float { width: 48px; height: 48px; border-radius: 24px; background: var(--bg);
-      color: var(--text); border: 1px solid var(--line);
-      box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-    .float { padding: 3px; }
-    svg.chick { fill: initial; stroke: none; width: 28px; height: 28px; }
-    .float svg.chick { width: 40px; height: 40px; vertical-align: middle; }
-
-    .root { --bg: rgba(250,250,252,.68); --text: #111; --soft: rgba(60,60,67,.72);
-      --line: rgba(60,60,67,.14); --off: rgba(120,120,128,.32);
-      --rim: rgba(255,255,255,.65);
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    .root.dark { --bg: rgba(30,30,32,.64); --text: #f5f5f7; --soft: rgba(235,235,245,.62);
-      --line: rgba(255,255,255,.11); --off: rgba(120,120,128,.45);
-      --rim: rgba(255,255,255,.16); }
-    .panel, .float { background: var(--bg); border: 1px solid var(--rim);
-      -webkit-backdrop-filter: blur(30px) saturate(180%);
-      backdrop-filter: blur(30px) saturate(180%); }
-    .panel { border-radius: 24px; box-shadow: 0 16px 48px rgba(0,0,0,.3),
-      inset 0 1px 0 var(--rim); }
-    .second { border-top: 1px solid var(--line); margin-top: 8px; }
-    .row i { width: 44px; height: 26px; border-radius: 13px; transition: background .2s; }
-    .row i::after { width: 22px; height: 22px; border-radius: 11px;
-      box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: left .2s; }
+    .row i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px;
+      background: var(--off); transition: background .2s; }
+    .row i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px;
+      border-radius: 11px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: left .2s; }
     .row[aria-checked="true"] i { background: #34c759; }
     .row[aria-checked="true"] i::after { left: 20px; }
-    .float { box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 1px 0 var(--rim);
+    .dim { opacity: .4; pointer-events: none; }
+    .float { width: 48px; height: 48px; padding: 3px; border-radius: 24px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 1px 0 var(--rim);
       touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    .root { display: flex; flex-direction: column; align-items: flex-end; }
-    .root.left { align-items: flex-start; }
-    .root.below { flex-direction: column-reverse; }
-    .root.below .panel { margin: 10px 0 0; }
-    .tab { display: none; width: 14px; height: 48px; padding: 0;
-      background: var(--bg); border: 1px solid var(--rim); opacity: .7;
-      -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    .float svg.chick { width: 40px; height: 40px; vertical-align: middle; }
+    .tab { display: none; width: 14px; height: 48px; opacity: .7;
       border-radius: 10px 0 0 10px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
     .left .tab { border-radius: 0 10px 10px 0; }
     .hidden .tab { display: block; }
@@ -363,40 +353,88 @@
     return row;
   }
 
-  const top = el('div', 'top');
-  const theme = el('button', 'theme');
-  theme.setAttribute('aria-label', 'Dark theme');
-  theme.appendChild(icon('moon'));
+  function roundButton(label, iconName) {
+    const b = el('button', 'round');
+    b.setAttribute('aria-label', label);
+    b.appendChild(icon(iconName));
+    return b;
+  }
+
+  const head = el('div', 'head');
+  const hide = roundButton('Hide the floating button', 'eyeoff');
+  const theme = roundButton('Light or dark', 'moon');
   theme.addEventListener('click', () => {
     settings.dark = !isDark();
     save();
     applyTheme();
   });
-  const master = makeRow('master', 'Study Mode', 'book');
-  master.firstChild.replaceWith(chick());
-  top.append(master, theme);
-  panel.appendChild(top);
-  panel.appendChild(el('div', 'hint', 'Hides distractions'));
+  head.append(chick(), el('b', '', 'Study Mode'), hide, theme);
+
+  const tabs = el('div', 'tabs');
+  const pages = [];
+  panel.append(head, tabs);
+
+  // One page per tab: its main switch on top, its options underneath
+  function addPage(name, mainId, title, note) {
+    const pick = el('button', '', name);
+    pick.setAttribute('role', 'tab');
+    const page = el('div');
+    const mainCard = el('div', 'card');
+    const main = makeRow(mainId, title, mainId === 'master' ? 'book' : 'autoplay');
+    main.classList.add('main');
+    main.querySelector('span').appendChild(el('small', '', note));
+    mainCard.appendChild(main);
+    const list = el('div', 'card');
+    const dim = () => list.classList.toggle('dim', !isOn(mainId));
+    main.addEventListener('click', dim);
+    dim();
+    page.append(mainCard, list);
+    panel.appendChild(page);
+    pages.push({ pick, page });
+    pick.addEventListener('click', () => show(pick));
+    tabs.appendChild(pick);
+    return list;
+  }
+
+  function show(pick) {
+    pages.forEach((p) => {
+      p.page.hidden = p.pick !== pick;
+      p.pick.setAttribute('aria-selected', String(p.pick === pick));
+    });
+  }
+
+  const blockList = addPage('Block', 'master', 'Block distractions', 'Switch on what to hide');
+  const toolList = addPage('Player', 'tools', 'Player tools', 'Works without blocking');
 
   GROUPS.forEach(([title, ids]) => {
     if (ids === TOOLS) {
-      const tools = el('div', 'top second');
-      tools.appendChild(makeRow('tools', 'Player tools', 'autoplay'));
-      panel.appendChild(tools);
-      panel.appendChild(el('div', 'hint', 'Works with Study Mode on or off'));
+      ids.forEach((id) => toolList.appendChild(makeRow(id, LABELS[id], id)));
+      return;
     }
     const section = el('div');
     const heading = el('button', 'group');
-    heading.append(el('span', '', title), icon('chevron'));
-    heading.addEventListener('click', () => section.classList.toggle('expanded'));
+    const count = el('em');
+    const tally = () => {
+      count.textContent = ids.filter(isOn).length + ' of ' + ids.length;
+    };
+    heading.append(el('span', '', title), count, icon('chevron'));
+    // Only one section open at a time keeps the list short
+    heading.addEventListener('click', () => {
+      const open = !section.classList.contains('expanded');
+      Array.from(blockList.children).forEach((c) => c.classList.remove('expanded'));
+      section.classList.toggle('expanded', open);
+    });
     const items = el('div', 'items');
     ids.forEach((id) => {
-      const label = LABELS[id];
-      items.appendChild(makeRow(id, label, id));
+      const row = makeRow(id, LABELS[id], id);
+      row.addEventListener('click', tally);
+      items.appendChild(row);
     });
+    tally();
     section.append(heading, items);
-    panel.appendChild(section);
+    blockList.appendChild(section);
   });
+  show(pages[0].pick);
 
   const button = el('button', 'float');
   button.setAttribute('aria-label', 'Study Mode');
@@ -424,15 +462,12 @@
     panel.style.maxHeight = Math.max(room - 24, 160) + 'px';
   }
 
-  const hide = el('button', 'group');
-  hide.append(el('span', '', 'Hide this button'));
   hide.addEventListener('click', () => {
     settings.hidden = true;
     root.classList.remove('open');
     save();
     place();
   });
-  panel.appendChild(hide);
   tab.addEventListener('click', () => {
     settings.hidden = false;
     save();
