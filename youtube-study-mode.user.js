@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        YouTube Study Mode
 // @description Control panel to hide recommendations, Shorts, comments and more
-// @version     7.0
+// @version     7.1
 // @match       *://www.youtube.com/*
 // @match       *://m.youtube.com/*
 // @run-at      document-start
@@ -270,6 +270,7 @@
       font: 15px -apple-system, BlinkMacSystemFont, sans-serif;
       --glass: rgba(242,242,247,.72); --card: rgba(255,255,255,.66); --text: #111;
       --soft: rgba(60,60,67,.62); --line: rgba(60,60,67,.12);
+      --spring: cubic-bezier(.32,1.25,.5,1);
       --off: rgba(120,120,128,.3); --rim: rgba(255,255,255,.65); --pick: #fff; }
     .root.dark { --glass: rgba(28,28,30,.68); --card: rgba(255,255,255,.08); --text: #f5f5f7;
       --soft: rgba(235,235,245,.58); --line: rgba(255,255,255,.1);
@@ -282,39 +283,62 @@
     svg.chick { fill: initial; stroke: none; width: 30px; height: 30px; }
     .panel, .float, .tab { background: var(--glass); color: var(--text); border: 1px solid var(--rim);
       -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
-    .panel { display: none; box-sizing: border-box; width: 310px; max-width: calc(100vw - 32px);
-      overflow-y: auto; overscroll-behavior: contain; margin-bottom: 10px; padding: 14px;
+    .panel { position: absolute; right: 0; bottom: 58px; box-sizing: border-box; width: 310px; max-width: calc(100vw - 32px);
+      overflow-y: auto; overscroll-behavior: contain; padding: 14px;
       border-radius: 26px; box-shadow: 0 18px 50px rgba(0,0,0,.3), inset 0 1px 0 var(--rim); }
-    .open .panel { display: block; }
-    .root.below .panel { margin: 10px 0 0; }
+    .panel { visibility: hidden; opacity: 0; transform: scale(.9) translateY(10px);
+      transform-origin: bottom right;
+      transition: transform .35s var(--spring), opacity .2s, visibility .35s; }
+    .root.left .panel { right: auto; left: 0; transform-origin: bottom left; }
+    .root.below .panel { bottom: auto; top: 58px; transform: scale(.9) translateY(-10px);
+      transform-origin: top right; }
+    .root.below.left .panel { transform-origin: top left; }
+    .root.open .panel { visibility: visible; opacity: 1; transform: none; }
     .head { display: flex; align-items: center; gap: 10px; padding: 0 2px 12px; }
     .head b { flex: 1; font-size: 17px; }
     .round { width: 32px; height: 32px; border-radius: 16px; background: var(--card);
       display: flex; align-items: center; justify-content: center; }
     .round svg { width: 17px; height: 17px; }
-    .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--line); }
+    .tabs { position: relative; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--line); }
     .tabs button { flex: 1; padding: 7px 0; border-radius: 9px; font-size: 14px; font-weight: 600; }
-    .tabs button[aria-selected="true"] { background: var(--pick); box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+    .tabs button { position: relative; }
+    .tabs::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px;
+      width: calc(50% - 4px); border-radius: 9px; background: var(--pick);
+      box-shadow: 0 1px 4px rgba(0,0,0,.18); transition: transform .4s var(--spring); }
+    .tabs.second::before { transform: translateX(calc(100% + 2px)); }
+    .page { --from: -18px; animation: slide .3s ease-out; }
+    .page + .page { --from: 18px; }
+    @keyframes slide { from { opacity: 0; transform: translateX(var(--from)); } }
     .card { margin-top: 10px; border-radius: 16px; background: var(--card); overflow: hidden; }
-    .card > * + *, .items > * { border-top: 1px solid var(--line); }
+    .card > * + * { border-top: 1px solid var(--line); }
     .row, .group { display: flex; align-items: center; gap: 12px; width: 100%;
-      box-sizing: border-box; min-height: 46px; padding: 8px 12px; text-align: left; }
+      box-sizing: border-box; min-height: 46px; padding: 8px 12px; text-align: left; transition: background .25s; }
+    .row:active, .group:active { background: var(--line); transition: none; }
     .row span, .group span { flex: 1; }
     .main { font-weight: 600; }
     .main small { display: block; font-weight: 400; font-size: 12px; color: var(--soft); }
     .group { font-weight: 500; }
     .group em { font-style: normal; font-size: 13px; color: var(--soft); }
     .group svg { width: 16px; height: 16px; color: var(--soft); transition: transform .2s; }
-    .items { display: none; }
-    .expanded .items { display: block; }
+    .items { display: grid; grid-template-rows: 0fr; visibility: hidden; border: 0 !important;
+      transition: grid-template-rows .3s ease, visibility .3s; }
+    .items > div { overflow: hidden; min-height: 0; }
+    .items > div > * { border-top: 1px solid var(--line); }
+    .expanded .items { grid-template-rows: 1fr; visibility: visible; }
     .expanded .group svg { transform: rotate(180deg); }
     .row i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px;
-      background: var(--off); transition: background .2s; }
+      background: var(--off); transition: background .3s ease; }
     .row i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px;
-      border-radius: 11px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: left .2s; }
+      border-radius: 11px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25);
+      transition: left .35s var(--spring), width .2s ease; }
+    .row:active i::after { width: 27px; }
+    .row[aria-checked="true"]:active i::after { left: 15px; }
     .row[aria-checked="true"] i { background: #34c759; }
     .row[aria-checked="true"] i::after { left: 20px; }
+    .card { transition: opacity .25s; }
     .dim { opacity: .4; pointer-events: none; }
+    .float, .round { transition: transform .25s var(--spring); }
+    .float:active, .round:active { transform: scale(.9); }
     .float { width: 48px; height: 48px; padding: 3px; border-radius: 24px;
       box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 1px 0 var(--rim);
       touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -324,6 +348,7 @@
     .left .tab { border-radius: 0 10px 10px 0; }
     .hidden .tab { display: block; }
     .hidden .float, .hidden .panel { display: none; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   `;
 
   const root = el('div', 'root');
@@ -378,7 +403,7 @@
   function addPage(name, mainId, title, note) {
     const pick = el('button', '', name);
     pick.setAttribute('role', 'tab');
-    const page = el('div');
+    const page = el('div', 'page');
     const mainCard = el('div', 'card');
     const main = makeRow(mainId, title, mainId === 'master' ? 'book' : 'autoplay');
     main.classList.add('main');
@@ -397,6 +422,7 @@
   }
 
   function show(pick) {
+    tabs.classList.toggle('second', pick !== pages[0].pick);
     pages.forEach((p) => {
       p.page.hidden = p.pick !== pick;
       p.pick.setAttribute('aria-selected', String(p.pick === pick));
@@ -425,10 +451,12 @@
       section.classList.toggle('expanded', open);
     });
     const items = el('div', 'items');
+    const inner = el('div');
+    items.appendChild(inner);
     ids.forEach((id) => {
       const row = makeRow(id, LABELS[id], id);
       row.addEventListener('click', tally);
-      items.appendChild(row);
+      inner.appendChild(row);
     });
     tally();
     section.append(heading, items);
@@ -517,6 +545,8 @@
 
   applyTheme();
   root.append(panel, button, tab);
+  // Safari on iPad only shows the pressed state if something listens for touches
+  root.addEventListener('touchstart', () => {}, { passive: true });
   place();
   shadow.append(look, root);
 
