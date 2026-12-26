@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name        YouTube Study Mode
 // @description Control panel to hide recommendations, Shorts, comments and more
-// @version     5.9
+// @version     6.2
 // @match       *://www.youtube.com/*
 // @match       *://m.youtube.com/*
 // @run-at      document-start
@@ -123,17 +123,21 @@
   try { settings = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   const DEFAULTS = Object.fromEntries(OPTIONS.map((o) => [o[0], o[3]]));
   DEFAULTS.master = true;
+  DEFAULTS.tools = true;
   const isOn = (id) => (id in settings ? settings[id] : DEFAULTS[id]);
+  // Two independent main switches: Study Mode blocks, Player tools adds controls
+  const TOOLS = ['idle', 'hold', 'native', 'autoplay', 'annotations', 'header', 'bell'];
+  const active = (id) => isOn(TOOLS.includes(id) ? 'tools' : 'master') && isOn(id);
 
   const style = document.createElement('style');
   function apply() {
     // One rule per selector, so one unsupported selector cannot break the rest
     style.textContent = OPTIONS
-      .filter(([id]) => isOn('master') && isOn(id))
+      .filter(([id]) => active(id))
       .flatMap(([, , selectors]) => selectors)
       .map((s) => s + ' { display: none !important; }')
       .join('\n');
-    if (isOn('master')) {
+    if (isOn('tools')) {
       style.textContent += '\nhtml.study-full #masthead-container, ' +
         'html.study-full ytm-mobile-topbar-renderer { display: none !important; }';
     }
@@ -208,7 +212,7 @@
     ['Feeds', ['home', 'shorts', 'mixes', 'explore', 'subs', 'more', 'search']],
     ['Watch page', ['related', 'comments', 'chat', 'endscreen', 'cards', 'sidebar', 'playlist']],
     ['Video details', ['info', 'buttons', 'channel', 'description', 'merch']],
-    ['Player and header', ['idle', 'hold', 'native', 'autoplay', 'annotations', 'header', 'bell']]
+    ['Player and header', TOOLS]
   ];
 
   function el(tag, className, text) {
@@ -276,6 +280,7 @@
     .top { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
     .top .row { flex: 1; font-weight: 600; }
     .theme { padding: 12px 14px; }
+    .second { border-top: 6px solid var(--line); }
     .hint { padding: 8px 14px; font-size: 12px; color: var(--soft); }
     .row, .group { display: flex; align-items: center; gap: 12px; width: 100%;
       padding: 10px 14px; text-align: left; }
@@ -297,6 +302,38 @@
     .float { padding: 3px; }
     svg.chick { fill: initial; stroke: none; width: 28px; height: 28px; }
     .float svg.chick { width: 40px; height: 40px; vertical-align: middle; }
+
+    .root { --bg: rgba(250,250,252,.68); --text: #111; --soft: rgba(60,60,67,.72);
+      --line: rgba(60,60,67,.14); --off: rgba(120,120,128,.32);
+      --rim: rgba(255,255,255,.65);
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .root.dark { --bg: rgba(30,30,32,.64); --text: #f5f5f7; --soft: rgba(235,235,245,.62);
+      --line: rgba(255,255,255,.11); --off: rgba(120,120,128,.45);
+      --rim: rgba(255,255,255,.16); }
+    .panel, .float { background: var(--bg); border: 1px solid var(--rim);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      backdrop-filter: blur(30px) saturate(180%); }
+    .panel { border-radius: 24px; box-shadow: 0 16px 48px rgba(0,0,0,.3),
+      inset 0 1px 0 var(--rim); }
+    .second { border-top: 1px solid var(--line); margin-top: 8px; }
+    .row i { width: 44px; height: 26px; border-radius: 13px; transition: background .2s; }
+    .row i::after { width: 22px; height: 22px; border-radius: 11px;
+      box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: left .2s; }
+    .row[aria-checked="true"] i { background: #34c759; }
+    .row[aria-checked="true"] i::after { left: 20px; }
+    .float { box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 1px 0 var(--rim);
+      touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .root { display: flex; flex-direction: column; align-items: flex-end; }
+    .root.left { align-items: flex-start; }
+    .root.below { flex-direction: column-reverse; }
+    .root.below .panel { margin: 10px 0 0; }
+    .tab { display: none; width: 14px; height: 48px; padding: 0;
+      background: var(--bg); border: 1px solid var(--rim); opacity: .7;
+      -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+      border-radius: 10px 0 0 10px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+    .left .tab { border-radius: 0 10px 10px 0; }
+    .hidden .tab { display: block; }
+    .hidden .float, .hidden .panel { display: none; }
   `;
 
   const root = el('div', 'root');
@@ -339,9 +376,15 @@
   master.firstChild.replaceWith(chick());
   top.append(master, theme);
   panel.appendChild(top);
-  panel.appendChild(el('div', 'hint', 'Switch on to apply · version 5.9'));
+  panel.appendChild(el('div', 'hint', 'Hides distractions'));
 
   GROUPS.forEach(([title, ids]) => {
+    if (ids === TOOLS) {
+      const tools = el('div', 'top second');
+      tools.appendChild(makeRow('tools', 'Player tools', 'autoplay'));
+      panel.appendChild(tools);
+      panel.appendChild(el('div', 'hint', 'Works with Study Mode on or off'));
+    }
     const section = el('div');
     const heading = el('button', 'group');
     heading.append(el('span', '', title), icon('chevron'));
@@ -358,15 +401,93 @@
   const button = el('button', 'float');
   button.setAttribute('aria-label', 'Study Mode');
   button.appendChild(chick());
-  button.addEventListener('click', () => root.classList.toggle('open'));
+  // Small edge tab that brings a hidden button back
+  const tab = el('button', 'tab');
+  tab.setAttribute('aria-label', 'Show Study Mode');
+
+  // Where the button sits: which side, and how far up the screen (0 to 1)
+  function place() {
+    const pos = settings.pos || { side: 'right', y: 0.12 };
+    const height = window.innerHeight;
+    const up = Math.min(Math.max(pos.y * height, 8), height - 60);
+    const topHalf = up > height / 2;
+    const edge = settings.hidden ? '0px' : '16px';
+    root.style.left = pos.side === 'left' ? edge : 'auto';
+    root.style.right = pos.side === 'right' ? edge : 'auto';
+    // The menu opens toward the middle of the screen
+    root.style.top = topHalf ? (height - up - 48) + 'px' : 'auto';
+    root.style.bottom = topHalf ? 'auto' : up + 'px';
+    root.classList.toggle('below', topHalf);
+    root.classList.toggle('left', pos.side === 'left');
+    root.classList.toggle('hidden', !!settings.hidden);
+    const room = topHalf ? up : height - up - 48;
+    panel.style.maxHeight = Math.max(room - 24, 160) + 'px';
+  }
+
+  const hide = el('button', 'group');
+  hide.append(el('span', '', 'Hide this button'));
+  hide.addEventListener('click', () => {
+    settings.hidden = true;
+    root.classList.remove('open');
+    save();
+    place();
+  });
+  panel.appendChild(hide);
+  tab.addEventListener('click', () => {
+    settings.hidden = false;
+    save();
+    place();
+  });
+
+  // Drag the button anywhere; it settles on the nearer side
+  let drag = null;
+  let dragged = false;
+  button.addEventListener('pointerdown', (event) => {
+    const r = button.getBoundingClientRect();
+    drag = { x: event.clientX, y: event.clientY,
+      dx: event.clientX - r.left, dy: event.clientY - r.top };
+    dragged = false;
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    if (!dragged && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
+    dragged = true;
+    root.classList.remove('open', 'below');
+    const x = event.clientX - drag.dx;
+    const y = event.clientY - drag.dy;
+    root.style.left = x + 'px';
+    root.style.right = 'auto';
+    root.style.top = 'auto';
+    root.style.bottom = (window.innerHeight - y - 48) + 'px';
+  });
+  const drop = (event) => {
+    if (drag && dragged) {
+      settings.pos = {
+        side: event.clientX < window.innerWidth / 2 ? 'left' : 'right',
+        y: (window.innerHeight - (event.clientY - drag.dy) - 48) / window.innerHeight
+      };
+      save();
+      place();
+    }
+    drag = null;
+  };
+  button.addEventListener('pointerup', drop);
+  button.addEventListener('pointercancel', drop);
+  button.addEventListener('click', () => {
+    if (!dragged) root.classList.toggle('open');
+    dragged = false;
+  });
+  window.addEventListener('resize', place);
 
   applyTheme();
-  root.append(panel, button);
+  root.append(panel, button, tab);
+  place();
   shadow.append(look, root);
 
   // Make YouTube's full screen button open Safari's own video player
   document.addEventListener('click', (event) => {
-    if (!isOn('master') || !isOn('native')) return;
+    if (!active('native')) return;
     if (!event.target.closest('.ytp-fullscreen-button, .fullscreen-icon')) return;
     const video = document.querySelector('video');
     if (!video || !video.webkitEnterFullscreen) return;
@@ -441,7 +562,7 @@
 
   window.addEventListener('touchstart', (event) => {
     release();
-    const on = isOn('master') && isOn('hold');
+    const on = active('hold');
     document.documentElement.classList.toggle('study-hold', on);
     if (!on || event.touches.length !== 1) return;
     if (event.target === host || event.target.closest(CONTROLS)) return;
@@ -486,7 +607,7 @@
       if (event.target === host || !videoAt(event.clientX, event.clientY)) return;
       if (event.target.closest(CONTROLS)) return;
       if (held || Date.now() < swallowUntil ||
-          (type === 'contextmenu' && isOn('master') && isOn('hold'))) {
+          (type === 'contextmenu' && active('hold'))) {
         event.preventDefault();
         event.stopImmediatePropagation();
       }
@@ -531,7 +652,7 @@
 
   setInterval(function () {
     const video = document.querySelector('video');
-    const idle = isOn('master') && isOn('idle') && isFull() &&
+    const idle = active('idle') && isFull() &&
       video && !video.paused && Date.now() - lastTouch > 4000;
     root_.classList.toggle('study-idle', !!idle);
   }, 500);
@@ -540,15 +661,14 @@
     // Keep the button on the page and out of the way in full screen
     if (document.body && !host.isConnected) document.body.appendChild(host);
     markFull();
-    if (!isOn('master')) return;
     const path = location.pathname;
     // Leave pages that are switched off
-    if ((isOn('shorts') && path.startsWith('/shorts')) ||
-        (isOn('subs') && path === '/feed/subscriptions')) {
+    if ((active('shorts') && path.startsWith('/shorts')) ||
+        (active('subs') && path === '/feed/subscriptions')) {
       location.replace('/');
     }
     // Switch the player's autoplay button off
-    if (isOn('autoplay')) {
+    if (active('autoplay')) {
       const toggle = document.querySelector(
         '.ytp-autonav-toggle-button[aria-checked="true"], ' +
         '.ytm-autonav-toggle-button-container[aria-pressed="true"]');

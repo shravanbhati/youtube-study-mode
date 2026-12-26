@@ -26,7 +26,7 @@ You need an iPad with Safari and the free Userscripts app.
 
 ## Use
 
-Tap the chick button at the bottom right of YouTube. Open a section and switch on what you want to apply. The moon changes the theme. The **Study Mode** switch at the top turns everything off at once.
+Tap the chick button on YouTube. Drag it to move it, or choose **Hide this button** at the end of the menu and tap the small edge tab to bring it back. Open a section and switch on what you want to apply. The moon changes the theme. There are two main switches that work on their own: **Study Mode** hides distractions (Feeds, Watch page, Video details), and **Player tools** controls the player and header features, such as hold for 2x.
 
 | Section | What it controls |
 | --- | --- |
@@ -37,7 +37,7 @@ Tap the chick button at the bottom right of YouTube. Open a section and switch o
 
 ## Update
 
-Download the newest file and save it over the old one. The panel shows the version number.
+Download the newest file and save it over the old one. The Userscripts app shows the version number.
 
 ## If something goes wrong
 
